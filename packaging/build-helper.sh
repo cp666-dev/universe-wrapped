@@ -30,11 +30,13 @@ mkdir -p "$WORK"
 npx --yes esbuild@0.25 "$ROOT/helper/sea-main.mjs" --bundle --platform=node --format=cjs --target=node22 \
   --outfile="$WORK/helper.cjs" --log-level=warning
 
-# 2. The blob Node injects. No code cache, so one blob serves both architectures.
+# 2. The blob Node injects. No code cache, so one blob serves both architectures. Paths are
+#    relative and it's made from inside $WORK: the blob records "main" as the script's name, and
+#    an absolute one would put this Mac's home folder in every copy of the app.
 cat > "$WORK/sea-config.json" <<JSON
-{ "main": "$WORK/helper.cjs", "output": "$WORK/helper.blob", "disableExperimentalSEAWarning": true, "useCodeCache": false }
+{ "main": "helper.cjs", "output": "helper.blob", "disableExperimentalSEAWarning": true, "useCodeCache": false }
 JSON
-"$NODE" --experimental-sea-config "$WORK/sea-config.json"
+(cd "$WORK" && "$NODE" --experimental-sea-config sea-config.json)
 
 # 3. Node for Apple silicon (this one, if it's arm64) and for Intel (from nodejs.org), each with the blob.
 fetch_node() { # arch -> path of that arch's node binary
