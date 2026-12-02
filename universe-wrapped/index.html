@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Universe Wrapped</title>
+  <style>
+    /* Two looks. LUNA: the charcoal and amber of LUNA's own pages. Universe: universe.uaudio.com's
+       navy, plum cards, teal outlines and mint-to-cyan gradient. */
+    :root {
+      color-scheme: dark;
+      --bg: #17171a; --panel: #26262c; --line: #3a3a42; --ink: #e8e8ec; --body: #acb9c8; --grey: #8fa1b5;
+      --accent: #f0c674; --accent-ink: #17171a; --button: #f0c674; --radius: 4px; --negative: #ff8080;
+      --font: "Helvetica Now Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    }
+    body[data-kind=universe] {
+      --bg: #10162a; --panel: #110e1e; --line: #252f4f; --ink: #ffffff; --body: #c8cbd6; --grey: #7d8499;
+      --accent: #3ffa90; --accent-ink: #0b1220; --button: linear-gradient(90deg, #3ffa90, #23e6fd); --radius: 999px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--body); font: 13px/1.45 var(--font); display: flex; flex-direction: column; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-font-smoothing: antialiased; transition: background .3s; }
+    button, input { font: inherit; color: inherit; }
+    [hidden] { display: none !important; }
+
+    header { display: flex; align-items: stretch; gap: 22px; padding: 0 16px; height: 42px; border-bottom: 1px solid var(--line); }
+    .tab { background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 0; color: var(--grey); font-weight: 700; cursor: pointer; }
+    .tab:hover { color: var(--ink); }
+    .tab.on { color: var(--ink); border-image: var(--button) 1; border-bottom: 2px solid var(--accent); }
+    #who { margin-left: auto; align-self: center; color: var(--grey); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #who button { background: none; border: 0; padding: 0 0 0 8px; color: var(--grey); cursor: pointer; }
+    #who button:hover { color: var(--ink); }
+
+    main { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 14px; position: relative; }
+    .stage { position: relative; height: 100%; aspect-ratio: 9 / 16; max-width: 100%; touch-action: none; cursor: pointer; }
+    .stage canvas { width: 100%; height: 100%; display: block; border-radius: 10px; }
+    body[data-kind=universe] .stage canvas { border-radius: 16px; box-shadow: 0 0 0 1px #1f8f8655; }
+    /* Story progress: each card's bar fills while it plays. */
+    .bars { position: absolute; top: 7px; left: 8px; right: 8px; display: flex; gap: 3px; z-index: 2; pointer-events: none; }
+    .bars i { flex: 1; height: 3px; border-radius: 2px; background: #ffffff2b; overflow: hidden; }
+    .bars i b { display: block; height: 100%; background: #fff; transform-origin: left; transform: scaleX(0); }
+    .bars i.done b { transform: scaleX(1); }
+    .bars i.now b { animation: fill var(--dwell, 7s) linear forwards; }
+    .stage.paused .bars i.now b { animation-play-state: paused; }
+    @keyframes fill { to { transform: scaleX(1); } }
+    .stage::after { content: "Paused"; position: absolute; top: 18px; right: 12px; padding: 3px 8px; border-radius: 99px; background: #000a; color: #fff; font-size: 11px; font-weight: 700; opacity: 0; transition: opacity .15s; pointer-events: none; }
+    .stage.held::after { opacity: 1; }
+
+    /* Guess first: over the card, before the number is shown. */
+    .guess { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 28px; border-radius: 10px; background: var(--bg); z-index: 3; cursor: default; }
+    .guess p { margin: 0; color: var(--ink); font-size: 21px; font-weight: 700; line-height: 1.25; }
+    .guess-value { color: var(--accent); font: 800 64px/1 var(--font); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+    body[data-kind=universe] .guess-value { background: var(--button); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .guess input[type=range] { width: 100%; accent-color: var(--accent); }
+    .guess .actions { display: flex; gap: 8px; }
+
+    /* Share: the post's words, editable, and where to post them. Over the card, like the guess. */
+    .share { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 0 0 10px 10px; background: var(--panel); border-top: 1px solid var(--line); box-shadow: 0 -20px 40px -10px #0008; z-index: 4; cursor: default; }
+    body[data-kind=universe] .share { border-radius: 0 0 16px 16px; border-top-color: #1f8f86; }
+    .share-head { display: flex; align-items: center; justify-content: space-between; }
+    .share h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 800; }
+    .share textarea { width: 100%; resize: none; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 14px/1.4 var(--font); -webkit-user-select: text; user-select: text; }
+    .share textarea:focus { outline: none; border-color: var(--accent); }
+    .share-count { margin-top: -6px; text-align: right; color: var(--grey); font-size: 11px; font-variant-numeric: tabular-nums; }
+    .share-count.over { color: var(--negative); }
+    .targets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .target { padding: 10px 6px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-weight: 700; cursor: pointer; }
+    .target:hover { border-color: var(--accent); }
+    .close { background: none; border: 0; color: var(--grey); font-size: 20px; line-height: 1; cursor: pointer; padding: 2px 6px; }
+    .close:hover { color: var(--ink); }
+
+    .panel { position: absolute; inset: 0; padding: 48px 32px; display: flex; flex-direction: column; gap: 12px; overflow: auto; -webkit-user-select: text; user-select: text; }
+    .panel > * { max-width: 380px; }
+    .panel h1 { margin: 0 0 4px; color: var(--ink); font-size: 22px; font-weight: 800; line-height: 1.2; letter-spacing: -.01em; }
+    body[data-kind=universe] .panel h1 em { font-style: normal; color: #94c5b3; }
+    .panel p { margin: 0; }
+    .panel code { display: block; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); font: 12px ui-monospace, Menlo, monospace; -webkit-user-select: all; user-select: all; }
+    .panel input { width: 100%; padding: 10px 14px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); }
+    .panel input:focus { outline: none; border-color: var(--accent); }
+    .actions { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+    #loading { align-items: center; justify-content: center; gap: 18px; color: var(--grey); }
+    .meters { display: flex; gap: 6px; align-items: flex-end; height: 44px; }
+    .meters i { width: 10px; height: 44px; border-radius: 3px; background: var(--button); transform-origin: bottom; animation: level 0.9s ease-in-out infinite alternate; }
+    .meters i:nth-child(2) { animation-delay: -.3s; } .meters i:nth-child(3) { animation-delay: -.6s; } .meters i:nth-child(4) { animation-delay: -.15s; } .meters i:nth-child(5) { animation-delay: -.45s; }
+    @keyframes level { from { transform: scaleY(.15); } to { transform: scaleY(1); } }
+    .number { margin: 4px 0; color: var(--ink); font: 800 48px var(--font); letter-spacing: .12em; font-variant-numeric: tabular-nums; }
+    .note { color: var(--grey); font-size: 12px; }
+    #making { justify-content: center; }
+    .progress { height: 6px; border-radius: 3px; background: var(--panel); overflow: hidden; }
+    .progress i { display: block; height: 100%; width: 100%; background: var(--button); transform-origin: left; transform: scaleX(0); }
+    .error { color: var(--negative); font-size: 12px; min-height: 1em; }
+
+    footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; padding: 10px 16px; border-top: 1px solid var(--line); }
+    .btn { padding: 7px 12px; border: 1px solid transparent; border-radius: var(--radius); background: none; color: var(--body); cursor: pointer; font-weight: 700; white-space: nowrap; }
+    .btn:hover { color: var(--ink); background: var(--panel); }
+    .btn:disabled { opacity: .35; cursor: default; }
+    .btn.primary { background: var(--button); color: var(--accent-ink); padding: 7px 16px; }
+    .btn.primary:hover { filter: brightness(1.08); background: var(--button); color: var(--accent-ink); }
+    .btn.outline { border-color: var(--line); }
+    body[data-kind=universe] .btn.outline { border-color: #1f8f86; }
+    #status { flex-basis: 100%; padding: 4px 12px 0; color: var(--grey); font-size: 11px; text-align: center; }
+    #status:empty { display: none; }
+    #status.bad { color: var(--negative); }
+  </style>
+</head>
+<body data-kind="luna">
+  <header>
+    <button class="tab on" data-kind="luna">LUNA</button>
+    <button class="tab" data-kind="universe">Universe</button>
+    <span id="who"></span>
+  </header>
+
+  <main>
+    <div class="stage" id="stage">
+      <div class="bars" id="bars"></div>
+      <canvas id="card" width="1080" height="1920" aria-live="polite"></canvas>
+      <div class="share" id="share" hidden>
+        <div class="share-head">
+          <h2>Post this card</h2>
+          <button class="close" id="share-close" aria-label="Close">&times;</button>
+        </div>
+        <textarea id="share-text" rows="4" aria-label="What the post says"></textarea>
+        <div class="share-count" id="share-count"></div>
+        <div class="targets">
+          <button class="target" data-target="x">X</button>
+          <button class="target" data-target="linkedin">LinkedIn</button>
+          <button class="target" data-target="threads">Threads</button>
+          <button class="target" data-target="bluesky">Bluesky</button>
+        </div>
+        <p class="note">The card goes on your clipboard and the post opens in your browser. Press &#8984;V there to add the picture.</p>
+      </div>
+      <div class="guess" id="guess" hidden>
+        <p id="guess-q"></p>
+        <div class="guess-value" id="guess-value">0</div>
+        <input type="range" id="guess-range" min="0" max="100" aria-label="Your guess">
+        <div class="actions">
+          <button class="btn primary" id="guess-go">Lock it in</button>
+          <button class="btn" id="guess-skip">Just show me</button>
+        </div>
+      </div>
+    </div>
+
+    <section class="panel" id="making" hidden>
+      <h1>Making your video</h1>
+      <p id="making-note">Drawing every card, frame by frame.</p>
+      <div class="progress"><i id="making-bar"></i></div>
+      <p class="note" id="making-count"></p>
+      <div class="actions"><button class="btn outline" id="making-cancel">Cancel</button></div>
+    </section>
+
+    <section class="panel" id="loading">
+      <div class="meters" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <p id="loading-text">Reading your year</p>
+    </section>
+
+    <section class="panel" id="no-helper" hidden>
+      <h1>One more thing: the helper</h1>
+      <p>Your year lives in LUNA’s database and on your Universe profile. LUNA doesn’t let an Add On read either, so a small helper on your Mac does it for this one. It only talks to LUNA, Universe and your Mac.</p>
+      <p><b>Get the helper</b>, open the download, and choose <b>Install</b>. It starts with your Mac from then on. This page carries on by itself once it’s running.</p>
+      <div class="actions">
+        <button class="btn primary" id="get-helper">Get the helper</button>
+        <button class="btn outline" id="without">Carry on without it</button>
+      </div>
+      <p class="note" id="helper-wait">Waiting for the helper…</p>
+      <p class="note">Without it you get your sessions from LUNA’s recent list: no hours, edits or Universe stats. The helper is open source, at github.com/cp666-dev/universe-wrapped.</p>
+    </section>
+
+    <section class="panel" id="signin" hidden>
+      <h1>Sign in to <em>Universe</em></h1>
+      <p>Installs, hours and users come from the stats table on your Universe profile. Use the email you sign in to Universe with.</p>
+      <form id="signin-form" class="actions" style="flex-direction:column;align-items:stretch">
+        <input id="email" type="email" placeholder="Email" autocomplete="email" required>
+        <div class="actions"><button class="btn primary" type="submit" id="send">Send sign-in link</button></div>
+      </form>
+      <p class="error" id="signin-error"></p>
+    </section>
+
+    <section class="panel" id="waiting" hidden>
+      <h1>Check your <em>email</em></h1>
+      <p>We sent a link to <b id="sent-to"></b>. Open it on any device. When Universe asks for a number, type this one:</p>
+      <div class="number" id="code">--</div>
+      <p class="note">This window signs in by itself once you have.</p>
+      <div class="actions"><button class="btn outline" id="cancel">Use a different email</button></div>
+      <p class="error" id="waiting-error"></p>
+    </section>
+  </main>
+
+  <footer>
+    <button class="btn primary" id="share-open" title="Post this card to X, LinkedIn, Threads or Bluesky">Share</button>
+    <button class="btn" id="save" title="This card as a 1080 x 1920 PNG, for Stories and Reels">Save card</button>
+    <button class="btn" id="copy" title="This card as an image, ready to paste">Copy</button>
+    <button class="btn" id="save-all" title="Every card in this half">Save all</button>
+    <button class="btn" id="square" title="The summary as a 1080 x 1080 post">Square post</button>
+    <button class="btn" id="video" title="Your year as a 1080 x 1920 video, for Reels, TikTok, Shorts and X">Make video</button>
+    <div id="status"></div>
+  </footer>
+
+  <script>
+    // LUNA's web view can keep serving a cached copy of these after the Add On is updated, even
+    // when the window is closed and reopened. A fresh query string each load makes it read the
+    // files on disk. They're local, so it costs nothing. Loaded in order, as classic scripts.
+    (function load(files) {
+      if (!files.length) return;
+      const script = document.createElement('script');
+      script.src = files[0] + '?v=' + Date.now();
+      script.async = false;
+      script.onload = () => load(files.slice(1));
+      document.body.appendChild(script);
+    })(['vendor/luna.global.js', 'vendor/mp4-muxer.js', 'logic.js', 'demo.js', 'render.js', 'video.js', 'main.js']);
+  </script>
+</body>
+</html>

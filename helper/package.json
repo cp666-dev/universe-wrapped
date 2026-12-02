@@ -1,0 +1,15 @@
+{
+  "name": "universe-wrapped-helper",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Local helper for the Universe Wrapped LUNA Add On: LUNA's workspace database, Universe stats and share images.",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "./run.sh",
+    "test": "node --disable-warning=ExperimentalWarning --test tests/*.test.mjs"
+  },
+  "license": "MIT"
+}

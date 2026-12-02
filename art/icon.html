@@ -1,0 +1,40 @@
+<!DOCTYPE html><html><body style="margin:0;background:transparent">
+<canvas id="c" width="1024" height="1024"></canvas>
+<script>
+// Universe Wrapped's icon: a present, the Universe ribbon (mint to cyan) crossing the LUNA ribbon
+// (amber), tied with a bow. Original artwork, no marks of anyone's.
+const c = document.getElementById('c'), x = c.getContext('2d'), S = 1024;
+const rr = (X, Y, W, H, R) => { x.beginPath(); x.roundRect(X, Y, W, H, R); };
+// The tile.
+const bg = x.createLinearGradient(0, 0, S, S);
+bg.addColorStop(0, '#16203a'); bg.addColorStop(1, '#0d1222');
+rr(0, 0, S, S, 228); x.fillStyle = bg; x.fill();
+// The box.
+const box = { x: 222, y: 352, w: 580, h: 470, r: 46 };
+const boxFill = x.createLinearGradient(0, box.y, 0, box.y + box.h);
+boxFill.addColorStop(0, '#232a44'); boxFill.addColorStop(1, '#181d31');
+rr(box.x, box.y, box.w, box.h, box.r); x.fillStyle = boxFill; x.fill();
+x.save(); rr(box.x, box.y, box.w, box.h, box.r); x.clip();
+// LUNA's ribbon, across.
+x.fillStyle = '#f0c674'; x.fillRect(box.x, box.y + 150, box.w, 92);
+// Universe's ribbon, down, over it.
+const uni = x.createLinearGradient(0, box.y, 0, box.y + box.h);
+uni.addColorStop(0, '#3ffa90'); uni.addColorStop(1, '#23e6fd');
+x.fillStyle = uni; x.fillRect(S / 2 - 50, box.y, 100, box.h);
+x.restore();
+// The lid's lip.
+x.fillStyle = '#ffffff10'; x.fillRect(box.x, box.y + 118, box.w, 6);
+// The bow: two loops and a knot, in the Universe gradient.
+const bow = x.createLinearGradient(S / 2 - 220, 0, S / 2 + 220, 0);
+bow.addColorStop(0, '#3ffa90'); bow.addColorStop(1, '#23e6fd');
+x.lineWidth = 46; x.strokeStyle = bow; x.lineCap = 'round'; x.lineJoin = 'round';
+for (const side of [-1, 1]) {
+  x.beginPath();
+  x.moveTo(S / 2, box.y - 4);
+  x.bezierCurveTo(S / 2 + side * 60, box.y - 190, S / 2 + side * 250, box.y - 170, S / 2 + side * 190, box.y - 40);
+  x.bezierCurveTo(S / 2 + side * 150, box.y + 30, S / 2 + side * 60, box.y + 10, S / 2, box.y - 4);
+  x.stroke();
+}
+x.fillStyle = '#e9fff6'; x.beginPath(); x.arc(S / 2, box.y - 4, 44, 0, Math.PI * 2); x.fill();
+document.title = 'done';
+</script></body></html>

@@ -1,0 +1,16 @@
+{
+  "name": "universe-wrapped",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Universe Wrapped: your year in LUNA and on Universe, as story cards and a video. A LUNA Add On.",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "vite": "8.3.0",
+    "vitest": "5.0.1"
+  },
+  "license": "MIT"
+}

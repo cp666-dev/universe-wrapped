@@ -1,0 +1,24 @@
+{
+    "package_name": "Universe Wrapped",
+    "id": "com.cp.universewrapped",
+    "title": "Universe Wrapped",
+    "version": "1.0.0",
+    "manufacturer": "CP",
+    "description": "Your year in LUNA and on Universe, wrapped: the sessions, the late nights and the Add Ons you shipped, as story cards and a video made for sharing.",
+    "categories": [
+        "Session Management"
+    ],
+    "icon": "icon.png",
+    "screenshot": "screenshot.png",
+    "sdk_version": "3.1.2.82",
+    "min_luna_version": "3.1.2",
+    "engines": [
+        "luna"
+    ],
+    "html": "index.html",
+    "target": "window",
+    "floating": true,
+    "show_with_session": false,
+    "width": 540,
+    "height": 860
+}
